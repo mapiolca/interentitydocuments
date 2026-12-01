@@ -1,5 +1,9 @@
 # Change Log
 
+## 1.0.3 - 2026-12-01
+
+- À l’activation ou à la réactivation après mise à jour, les références enregistrées à l’ancien widget Documents inter-entités sont retirées dans l’entité courante. Les réglages de synchronisation sont conservés.
+
 ## 1.0.2 - 2026-10-23
 
 - Création automatique des contreparties des flux existants au nom de l’utilisateur initiateur, même sans accès ni droits de création manuelle dans l’entité destinataire : autorisation contrôlée côté source et correspondances configurées conservées. Aucun compte d’exécution à sélectionner ni nouveau flux de facturation.

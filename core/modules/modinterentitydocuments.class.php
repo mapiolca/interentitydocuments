@@ -54,7 +54,7 @@ class modinterentitydocuments extends DolibarrModules
         $this->name = preg_replace('/^mod/i', '', get_class($this));
         $this->description = "Create linked documents between Multicompany entities";
         // Possible values for version are: 'development', 'experimental' or version
-        $this->version = '1.0.2';
+        $this->version = '1.0.3';
         // Key used in the Dolibarr constants table to save module status enabled/disabled
         // (where MYMODULE is value of property name of module in uppercase)
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
@@ -436,6 +436,11 @@ class modinterentitydocuments extends DolibarrModules
 		$help  = 'supplierOrderDetSourceHelp';
 		$key   = 'supplier_order_det_source';
 		$e->addExtraField($key, $label, 'int', 1, 10, 'commandedet', 0, 0, '', '', 0, '', 0, $help, '', 0, 'ied@interentitydocuments');
+
+        // Remove the retired widget from the current entity's dashboard configuration.
+        $retiredBoxFilter = "entity = __ENTITY__ AND file IN ('interentitydocuments_box@interentitydocuments','interentitydocuments_box.php@interentitydocuments')";
+        $sql[] = "DELETE FROM ".MAIN_DB_PREFIX."boxes WHERE box_id IN (SELECT rowid FROM ".MAIN_DB_PREFIX."boxes_def WHERE ".$retiredBoxFilter.")";
+        $sql[] = "DELETE FROM ".MAIN_DB_PREFIX."boxes_def WHERE ".$retiredBoxFilter;
 
         return $this->_init($sql, $options);
     }
