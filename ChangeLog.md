@@ -1,5 +1,10 @@
 # Change Log
 
+## 1.0.4 - 2026-12-02
+
+- Les sélecteurs de tiers et d’environnement de la ligne d’ajout restent utilisables après le premier enregistrement. L’ajout demande de choisir explicitement un environnement.
+- Réactiver le module après la mise à jour pour rétablir l’auto-incrément des identifiants des correspondances si nécessaire. Une correspondance historique à l’identifiant zéro est conservée et reçoit un identifiant valide.
+
 ## 1.0.3 - 2026-12-01
 
 - À l’activation ou à la réactivation après mise à jour, les références enregistrées à l’ancien widget Documents inter-entités sont retirées dans l’entité courante. Les réglages de synchronisation sont conservés.
