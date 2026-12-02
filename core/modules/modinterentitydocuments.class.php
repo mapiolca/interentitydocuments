@@ -54,7 +54,7 @@ class modinterentitydocuments extends DolibarrModules
         $this->name = preg_replace('/^mod/i', '', get_class($this));
         $this->description = "Create linked documents between Multicompany entities";
         // Possible values for version are: 'development', 'experimental' or version
-        $this->version = '1.0.3';
+        $this->version = '1.0.4';
         // Key used in the Dolibarr constants table to save module status enabled/disabled
         // (where MYMODULE is value of property name of module in uppercase)
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
@@ -412,7 +412,10 @@ class modinterentitydocuments extends DolibarrModules
     {
         $sql = array();
 
-        $result = $this->loadTables();
+        if ($this->loadTables() <= 0 || !$this->repairMappingRowIds()) {
+            $this->error = $this->db->lasterror();
+            return 0;
+        }
 
 		require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
 
@@ -470,5 +473,39 @@ class modinterentitydocuments extends DolibarrModules
     private function loadTables()
     {
         return $this->_load_tables('/interentitydocuments/sql/');
+    }
+
+    /**
+     * Restore generated row IDs on existing installations.
+     *
+     * @return bool Whether the mapping table is ready
+     */
+    private function repairMappingRowIds()
+    {
+        $table = MAIN_DB_PREFIX.'thirdparty_entity';
+        $result = $this->db->DDLDescTable($table, 'rowid');
+        if (!$result || $result === true) {
+            return false;
+        }
+        $column = $this->db->fetch_object($result);
+        $this->db->free($result);
+        if (!is_object($column) || !isset($column->Extra)) {
+            return false;
+        }
+
+        // Move the legacy zero ID out of the way before changing the column.
+        // The aggregate is materialized and IDs are unique across all entities.
+        $sql = "UPDATE ".$table." AS mapping";
+        $sql .= " JOIN (SELECT GREATEST(MAX(rowid), 0) + 1 AS next_id FROM ".$table.") AS ids";
+        $sql .= " SET mapping.rowid = ids.next_id WHERE mapping.rowid = 0";
+        if (!$this->db->query($sql)) {
+            return false;
+        }
+
+        if ($column->Extra !== 'auto_increment') {
+            return (bool) $this->db->query("ALTER TABLE ".$table." MODIFY COLUMN rowid INTEGER NOT NULL AUTO_INCREMENT");
+        }
+
+        return true;
     }
 }

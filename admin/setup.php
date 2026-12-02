@@ -75,36 +75,49 @@ if ($action == 'delete_mapping') {
 }
 
 if ($action == 'save') {
-	$TLine = GETPOST('TLine', 'array');
-	if (!empty($TLine)) {
-		foreach ($TLine as $id => $TValues) {
-			if (!is_array($TValues)) {
+	$rowKeys = array_keys(GETPOST('TLine', 'array', 2));
+	$error = '';
+	if ($db->begin() <= 0) {
+		$error = $db->lasterror();
+	} else {
+		foreach ($rowKeys as $rowKey) {
+			$isNew = $rowKey === 'new';
+			if (!$isNew && (!is_int($rowKey) || $rowKey <= 0)) {
+				$error = $langs->trans('ErrorRecordNotFound');
+				break;
+			}
+
+			$socId = GETPOSTINT('TLine_'.$rowKey.'_fk_soc', 2);
+			$targetEntity = GETPOSTINT('TLine_'.$rowKey.'_fk_entity', 2);
+			if ($socId <= 0 || $targetEntity <= 0) {
 				continue;
 			}
-			$id = (int) $id;
-			$rowid = isset($TValues['rowid']) ? (int) $TValues['rowid'] : 0;
-			$TValues['rowid'] = $rowid;
-			$TValues['fk_entity'] = GETPOST('TLine_' . $rowid . '_fk_entity', 'int');
-			$TValues['fk_soc']    = GETPOST('TLine_' . $rowid . '_fk_soc', 'int');
 
-			$o = new TTELink();
-			if ($id > 0) {
-				$o->load($id);
-			} else {
-				if (!($TValues['fk_soc'] > 0 && $TValues['fk_entity'] > 0)) {
-					continue;
-				}
+			$link = new TTELink();
+			if (!$isNew && ($link->load($rowKey) <= 0 || (int) $link->entity !== (int) $conf->entity)) {
+				$error = $langs->trans('ErrorRecordNotFound');
+				break;
+			}
+			if (!$isNew && $socId === (int) $link->fk_soc && $targetEntity === (int) $link->fk_entity) {
+				continue;
 			}
 
-			$o->set_values($TValues);
-			$o->entity = $conf->entity;
-
-			$result = $o->save();
-			if ($result < 0) {
-				setEventMessages($o->error, $o->errors, 'errors');
+			$link->set_values(array('entity' => $conf->entity, 'fk_soc' => $socId, 'fk_entity' => $targetEntity));
+			if ($link->save() <= 0) {
+				$error = $link->error ?: $langs->trans('Error');
+				break;
 			}
 		}
+
+		if ($error === '' && $db->commit() > 0) {
+			header('Location: '.dol_buildpath('/interentitydocuments/admin/setup.php', 1));
+			exit;
+		}
+
+		$error = $error ?: $db->lasterror();
+		$db->rollback();
 	}
+	setEventMessages($error ?: $langs->trans('Error'), null, 'errors');
 }
 
 /*
@@ -160,7 +173,7 @@ foreach ($TLink as $link) {
 		<td><?php print $html->select_company($link->fk_soc, 'TLine_' . $link->rowid . '_fk_soc', '', 1); ?></td>
 		<td><?php print $m->select_entities($link->fk_entity, 'TLine_' . $link->rowid . '_fk_entity'); ?></td>
 		<td class="center">
-			<input type="hidden" name="TLine[<?php echo $link->rowid; ?>][rowid]" value="<?php echo $link->rowid; ?>"/>
+			<input type="hidden" name="TLine[<?php echo $link->rowid; ?>]" value="1"/>
 			<a href="<?php echo $deleteUrl; ?>"><?php print img_delete($langs->trans('Delete')); ?></a>
 		</td>
 	</tr>
@@ -168,9 +181,9 @@ foreach ($TLink as $link) {
 }
 ?>
 	<tr class="liste_titre">
-		<td><?php print $html->select_company(-1, 'TLine_0_fk_soc', '', 1); ?></td>
-		<td><?php print $m->select_entities(-1, 'TLine_0_fk_entity'); ?></td>
-		<td><input type="hidden" name="TLine[0][rowid]" value="0"/></td>
+		<td><?php print $html->select_company(-1, 'TLine_new_fk_soc', '', 1); ?></td>
+		<td><?php print $m->select_entities(-1, 'TLine_new_fk_entity', '', false, false, true); ?></td>
+		<td><input type="hidden" name="TLine[new]" value="1"/></td>
 	</tr>
 </table>
 
