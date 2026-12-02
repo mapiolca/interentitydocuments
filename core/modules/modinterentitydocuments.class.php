@@ -482,6 +482,10 @@ class modinterentitydocuments extends DolibarrModules
      */
     private function repairMappingRowIds()
     {
+        if ($this->db->type !== 'mysqli') {
+            return true;
+        }
+
         $table = MAIN_DB_PREFIX.'thirdparty_entity';
         $result = $this->db->DDLDescTable($table, 'rowid');
         if (!$result || $result === true) {
